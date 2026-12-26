@@ -9,7 +9,7 @@ namespace M_ID_Blog.Business.Abstract
         Task<IList<PostListDto>> GetAllByUserIdAsync(string userId);
         Task<IList<PostListDto>> GetAllByCategoryIdAsync(int categoryId);
         Task<PostDto> AddAsync(PostAddDto postAddDto);
-        Task<PostDto> UpdateAsync(PostUpdateDto postUpdateDto);
+        Task<PostDto?> UpdateAsync(PostUpdateDto postUpdateDto);
         Task DeleteAsync(int postId);
         Task IncrementViewCountAsync(int postId);
     }

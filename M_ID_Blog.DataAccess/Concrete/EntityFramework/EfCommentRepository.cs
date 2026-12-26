@@ -13,16 +13,23 @@ namespace M_ID_Blog.DataAccess.Concrete.EntityFramework
 
         public async Task<IList<Comment>> GetAllByPostIdAsync(int postId)
         {
-            return await GetAllAsync(c => c.PostId == postId && c.IsActive && c.ParentCommentId == null,
-                query => query.OrderByDescending(c => c.CreatedDate),
-                c => c.User, c => c.Likes, c => c.Replies);
+            return await _context.Comments
+                .AsNoTracking()
+                .Where(c => c.PostId == postId && c.IsActive && c.ParentCommentId == null)
+                .Include(c => c.User)
+                .Include(c => c.Likes)
+                .Include(c => c.Replies.Where(r => r.IsActive)).ThenInclude(r => r.User)
+                .Include(c => c.Replies.Where(r => r.IsActive)).ThenInclude(r => r.Likes)
+                .AsSplitQuery()
+                .OrderByDescending(c => c.CreatedDate)
+                .ToListAsync();
         }
 
         public async Task<IList<Comment>> GetAllByUserIdAsync(string userId)
         {
             return await GetAllAsync(c => c.UserId == userId && c.IsActive,
                 query => query.OrderByDescending(c => c.CreatedDate),
-                c => c.Post, c => c.Likes);
+                c => c.User, c => c.Post, c => c.Likes);
         }
 
         public async Task<int> GetCommentLikesCountAsync(int commentId)

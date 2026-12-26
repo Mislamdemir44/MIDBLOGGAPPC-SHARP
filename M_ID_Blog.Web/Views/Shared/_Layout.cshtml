@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - MİD Blog</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <a class="skip" href="#icerik">İçeriğe geç</a>
+    <header class="site-header">
+        <div class="wrap bar">
+            <a class="brand" asp-area="" asp-controller="Home" asp-action="Index">MİD Blog</a>
+            <form class="search" asp-area="" asp-controller="Home" asp-action="Search" method="get" role="search">
+                <input type="search" name="query" placeholder="Yazılarda ara" aria-label="Yazılarda ara" value="@ViewData["Query"]" />
+            </form>
+            <nav aria-label="Ana menü">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-area="" asp-controller="Post" asp-action="MyPosts">Yazılarım</a>
+                    <a asp-area="" asp-controller="Account" asp-action="Profile">Profil</a>
+                    @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                    {
+                        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Yönetim</a>
+                    }
+                    <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                        <button class="link" type="submit">Çıkış</button>
+                    </form>
+                    <a class="button" asp-area="" asp-controller="Post" asp-action="Create">Yazı yaz</a>
+                }
+                else
+                {
+                    <a asp-area="" asp-controller="Account" asp-action="Login">Giriş yap</a>
+                    <a class="button" asp-area="" asp-controller="Account" asp-action="Register">Kayıt ol</a>
+                }
+            </nav>
+        </div>
+    </header>
+    <main id="icerik" class="wrap">
+        @if (TempData["Message"] is string message)
+        {
+            <p class="notice" role="status">@message</p>
+        }
+        @RenderBody()
+    </main>
+    <footer class="site-footer"><div class="wrap">MİD Blog · Muhammet İslam Demir</div></footer>
+</body>
+</html>

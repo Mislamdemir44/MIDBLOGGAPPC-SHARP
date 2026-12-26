@@ -1,4 +1,4 @@
-Microsoft Visual Studio Solution File, Format Version 12.00
+﻿Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
@@ -11,6 +11,10 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "M_ID_Blog.Entities", "M_ID_Blog.Entities\M_ID_Blog.Entities.csproj", "{11D345A7-2E42-4BBF-AC76-0C33B3D2DEA6}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "M_ID_Blog.Core", "M_ID_Blog.Core\M_ID_Blog.Core.csproj", "{A0D93230-5E44-471E-B49F-212DEDC5DF3B}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{76EAD241-6E6C-4C67-8EE0-BD1503F46485}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "M_ID_Blog.Tests", "tests\M_ID_Blog.Tests\M_ID_Blog.Tests.csproj", "{447C1676-6406-49DB-9DBE-43D4C6AF5F0E}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -38,8 +42,15 @@ Global
 		{A0D93230-5E44-471E-B49F-212DEDC5DF3B}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A0D93230-5E44-471E-B49F-212DEDC5DF3B}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A0D93230-5E44-471E-B49F-212DEDC5DF3B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{447C1676-6406-49DB-9DBE-43D4C6AF5F0E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{447C1676-6406-49DB-9DBE-43D4C6AF5F0E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{447C1676-6406-49DB-9DBE-43D4C6AF5F0E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{447C1676-6406-49DB-9DBE-43D4C6AF5F0E}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{447C1676-6406-49DB-9DBE-43D4C6AF5F0E} = {76EAD241-6E6C-4C67-8EE0-BD1503F46485}
 	EndGlobalSection
 EndGlobal

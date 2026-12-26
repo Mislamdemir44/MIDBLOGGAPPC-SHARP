@@ -1,0 +1,22 @@
+@model List<UserViewModel>
+@{ ViewData["Title"] = "Kullanıcılar"; }
+<h1>Kullanıcılar</h1>
+<partial name="_AdminNav" />
+<div class="table-wrap">
+    <table>
+        <thead><tr><th>Ad soyad</th><th>E-posta</th><th>Roller</th><th>Durum</th><th>Kayıt</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var user in Model)
+        {
+            <tr>
+                <td>@user.FullName</td>
+                <td>@user.Email</td>
+                <td>@string.Join(", ", user.Roles.Select(RoleNames.Display))</td>
+                <td>@(user.IsActive ? "Etkin" : "Kapalı")</td>
+                <td>@user.CreatedDate.ToLocalTime().ToString("d MMM yyyy")</td>
+                <td><a asp-action="Edit" asp-route-id="@user.Id">Düzenle</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

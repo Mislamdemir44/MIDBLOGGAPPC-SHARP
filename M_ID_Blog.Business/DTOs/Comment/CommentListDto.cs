@@ -10,7 +10,7 @@ namespace M_ID_Blog.Business.DTOs.Comment
         public int PostId { get; set; }
         public int? ParentCommentId { get; set; }
         public int LikesCount { get; set; }
-        public bool IsLikedByCurrentUser { get; set; }
+        public IList<string> LikedUserIds { get; set; } = new List<string>();
         
         public UserDto User { get; set; } = null!;
         public IList<CommentListDto> Replies { get; set; } = new List<CommentListDto>();

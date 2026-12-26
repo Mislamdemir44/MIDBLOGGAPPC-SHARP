@@ -1,0 +1,61 @@
+@model PostDetailViewModel
+@{
+    ViewData["Title"] = Model.Post.Title;
+    var post = Model.Post;
+    var signedIn = Model.CurrentUserId != null;
+    var canEditPost = signedIn && (post.User.Id == Model.CurrentUserId || User.IsInRole("Admin"));
+}
+<article class="post">
+    <p class="meta"><a asp-controller="Home" asp-action="Index" asp-route-categoryId="@post.Category.Id">@post.Category.Name</a> · @post.CreatedDate.ToLocalTime().ToString("d MMMM yyyy")</p>
+    <h1>@post.Title</h1>
+    <p class="meta">
+        @(post.User.FullName ?? "Anonim") · @post.ViewCount okunma
+        @if (post.ModifiedDate != null)
+        {
+            <span>· düzenlendi</span>
+        }
+    </p>
+    @if (canEditPost)
+    {
+        <div class="actions">
+            <a class="button quiet" asp-action="Edit" asp-route-id="@post.Id">Düzenle</a>
+            <form asp-action="Delete" asp-route-id="@post.Id" method="post" onsubmit="return confirm('Bu yazı kaldırılsın mı?')">
+                <button class="button danger" type="submit">Yazıyı kaldır</button>
+            </form>
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(post.ImagePath))
+    {
+        <img class="hero" src="@Url.Content("~" + post.ImagePath)" alt="" />
+    }
+    <div class="prose">@post.Content</div>
+    @if (!string.IsNullOrEmpty(post.VideoPath))
+    {
+        <video controls preload="metadata" src="@Url.Content("~" + post.VideoPath)"></video>
+    }
+</article>
+
+<section class="comments" id="yorumlar">
+    <h2>Yorumlar</h2>
+    @if (signedIn)
+    {
+        <form asp-controller="Comment" asp-action="Add" method="post" class="stack">
+            <input type="hidden" name="PostId" value="@post.Id" />
+            <label for="yeni-yorum">Yorumunuz</label>
+            <textarea id="yeni-yorum" name="Content" rows="3" required maxlength="2000"></textarea>
+            <button class="button" type="submit">Yorum yap</button>
+        </form>
+    }
+    else
+    {
+        <p>Yorum yazmak için <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Details", new { id = post.Id })">giriş yapın</a>.</p>
+    }
+    @if (post.Comments.Count == 0)
+    {
+        <p class="meta">Henüz yorum yok.</p>
+    }
+    @foreach (var comment in post.Comments)
+    {
+        <partial name="_Comment" model="comment" view-data='new ViewDataDictionary(ViewData) { ["UserId"] = Model.CurrentUserId }' />
+    }
+</section>

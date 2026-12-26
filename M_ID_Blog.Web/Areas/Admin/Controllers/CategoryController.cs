@@ -35,6 +35,7 @@ namespace M_ID_Blog.Web.Areas.Admin.Controllers
             if (ModelState.IsValid)
             {
                 await _categoryService.AddAsync(model);
+                TempData["Message"] = "Kategori eklendi.";
                 return RedirectToAction(nameof(Index));
             }
             
@@ -65,7 +66,10 @@ namespace M_ID_Blog.Web.Areas.Admin.Controllers
         {
             if (ModelState.IsValid)
             {
-                await _categoryService.UpdateAsync(model);
+                if (await _categoryService.UpdateAsync(model) == null)
+                    return NotFound();
+
+                TempData["Message"] = "Kategori güncellendi.";
                 return RedirectToAction(nameof(Index));
             }
             
@@ -77,6 +81,7 @@ namespace M_ID_Blog.Web.Areas.Admin.Controllers
         public async Task<IActionResult> Delete(int id)
         {
             await _categoryService.DeleteAsync(id);
+            TempData["Message"] = "Kategori kaldırıldı.";
             return RedirectToAction(nameof(Index));
         }
     }

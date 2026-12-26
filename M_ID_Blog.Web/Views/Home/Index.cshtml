@@ -1,0 +1,40 @@
+@model HomeViewModel
+@{
+    var selected = Model.Categories.FirstOrDefault(c => c.Id == Model.SelectedCategoryId);
+    ViewData["Title"] = Model.SearchQuery != null ? "Arama" : selected?.Name ?? "Yazılar";
+    ViewData["Query"] = Model.SearchQuery;
+}
+<h1>@(Model.SearchQuery != null ? $"“{Model.SearchQuery}” için sonuçlar" : selected?.Name ?? "Son yazılar")</h1>
+
+<nav class="chips" aria-label="Kategoriler">
+    <a asp-action="Index" class="@(Model.SelectedCategoryId == null && Model.SearchQuery == null ? "on" : "")">Tümü</a>
+    @foreach (var category in Model.Categories)
+    {
+        <a asp-action="Index" asp-route-categoryId="@category.Id" class="@(category.Id == Model.SelectedCategoryId ? "on" : "")">@category.Name <span>@category.PostCount</span></a>
+    }
+</nav>
+
+@if (Model.Posts.Count == 0)
+{
+    <div class="empty">
+        <p>@(Model.SearchQuery != null ? "Bu aramayla eşleşen yazı yok." : "Burada henüz yazı yok.")</p>
+        <a class="button" asp-controller="Post" asp-action="Create">İlk yazıyı yaz</a>
+    </div>
+}
+<div class="posts">
+    @foreach (var post in Model.Posts)
+    {
+        <article class="post-card">
+            @if (!string.IsNullOrEmpty(post.ImagePath))
+            {
+                <img src="@Url.Content("~" + post.ImagePath)" alt="" loading="lazy" />
+            }
+            <div>
+                <p class="meta">@post.Category.Name · @post.CreatedDate.ToLocalTime().ToString("d MMMM yyyy")</p>
+                <h2><a asp-controller="Post" asp-action="Details" asp-route-id="@post.Id">@post.Title</a></h2>
+                <p>@(post.Content.Length > 180 ? post.Content[..180].TrimEnd() + "…" : post.Content)</p>
+                <p class="meta">@(post.User.FullName ?? "Anonim") · @post.CommentCount yorum · @post.ViewCount okunma</p>
+            </div>
+        </article>
+    }
+</div>

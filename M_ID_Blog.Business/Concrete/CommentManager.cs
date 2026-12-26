@@ -37,11 +37,6 @@ namespace M_ID_Blog.Business.Concrete
             var comments = await _unitOfWork.Comments.GetAllByPostIdAsync(postId);
             var commentDtos = _mapper.Map<IList<CommentListDto>>(comments);
             
-            foreach (var commentDto in commentDtos)
-            {
-                commentDto.LikesCount = await _unitOfWork.Comments.GetCommentLikesCountAsync(commentDto.Id);
-            }
-            
             return commentDtos;
         }
 
@@ -49,11 +44,6 @@ namespace M_ID_Blog.Business.Concrete
         {
             var comments = await _unitOfWork.Comments.GetAllByUserIdAsync(userId);
             var commentDtos = _mapper.Map<IList<CommentListDto>>(comments);
-            
-            foreach (var commentDto in commentDtos)
-            {
-                commentDto.LikesCount = await _unitOfWork.Comments.GetCommentLikesCountAsync(commentDto.Id);
-            }
             
             return commentDtos;
         }
@@ -72,7 +62,14 @@ namespace M_ID_Blog.Business.Concrete
 
         public async Task<CommentDto> AddReplyAsync(CommentReplyDto commentReplyDto)
         {
+            var parent = await _unitOfWork.Comments.GetAsync(
+                c => c.Id == commentReplyDto.ParentCommentId && c.PostId == commentReplyDto.PostId && c.IsActive);
+            if (parent == null)
+                throw new InvalidOperationException("Yanıtlanacak yorum bulunamadı.");
+
             var comment = _mapper.Map<Comment>(commentReplyDto);
+            // Replies are shown one level deep: a reply to a reply joins the same thread.
+            comment.ParentCommentId = parent.ParentCommentId ?? parent.Id;
             await _unitOfWork.Comments.AddAsync(comment);
             await _unitOfWork.SaveAsync();
             
@@ -82,21 +79,20 @@ namespace M_ID_Blog.Business.Concrete
                     c => c.User));
         }
 
-        public async Task<CommentDto> UpdateAsync(CommentUpdateDto commentUpdateDto)
+        public async Task<CommentDto?> UpdateAsync(CommentUpdateDto commentUpdateDto)
         {
-            var comment = await _unitOfWork.Comments.GetAsync(c => c.Id == commentUpdateDto.Id);
-            if (comment != null && comment.UserId == commentUpdateDto.UserId)
-            {
-                comment = _mapper.Map(commentUpdateDto, comment);
-                comment.ModifiedDate = DateTime.UtcNow;
-                await _unitOfWork.Comments.UpdateAsync(comment);
-                await _unitOfWork.SaveAsync();
-            }
-            
-            return _mapper.Map<CommentDto>(
-                await _unitOfWork.Comments.GetAsync(
-                    c => c.Id == comment.Id,
-                    c => c.User));
+            var comment = await _unitOfWork.Comments.GetAsync(
+                c => c.Id == commentUpdateDto.Id && c.IsActive, c => c.User);
+            if (comment == null)
+                return null;
+
+            // Who may edit is checked by the caller; the author never changes.
+            _mapper.Map(commentUpdateDto, comment);
+            comment.ModifiedDate = DateTime.UtcNow;
+            await _unitOfWork.Comments.UpdateAsync(comment);
+            await _unitOfWork.SaveAsync();
+
+            return _mapper.Map<CommentDto>(comment);
         }
 
         public async Task DeleteAsync(int commentId)

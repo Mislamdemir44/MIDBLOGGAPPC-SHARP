@@ -4,7 +4,7 @@ namespace M_ID_Blog.Business.DTOs.Comment
 {
     public class CommentReplyDto
     {
-        [Required(ErrorMessage = "Reply content is required")]
+        [Required(ErrorMessage = "Yanıt boş olamaz")]
         public string Content { get; set; } = null!;
         
         [Required]

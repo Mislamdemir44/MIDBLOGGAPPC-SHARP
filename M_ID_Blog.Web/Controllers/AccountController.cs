@@ -1,4 +1,4 @@
-using Fluent.Infrastructure.FluentModel;
+using M_ID_Blog.Business.Helpers;
 using M_ID_Blog.Entities.Concrete;
 using M_ID_Blog.Web.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -11,22 +11,22 @@ namespace M_ID_Blog.Web.Controllers
     {
         private readonly UserManager<AppUser> _userManager;
         private readonly SignInManager<AppUser> _signInManager;
-        private readonly RoleManager<IdentityRole> _roleManager;
+        private readonly IWebHostEnvironment _environment;
 
         public AccountController(
             UserManager<AppUser> userManager,
             SignInManager<AppUser> signInManager,
-            RoleManager<IdentityRole> roleManager)
+            IWebHostEnvironment environment)
         {
             _userManager = userManager;
             _signInManager = signInManager;
-            _roleManager = roleManager;
+            _environment = environment;
         }
 
         [HttpGet]
         public IActionResult Register()
         {
-            if (User.Identity.IsAuthenticated)
+            if (User.Identity?.IsAuthenticated == true)
                 return RedirectToAction("Index", "Home");
                 
             return View();
@@ -68,9 +68,9 @@ namespace M_ID_Blog.Web.Controllers
         }
 
         [HttpGet]
-        public IActionResult Login(string returnUrl = null)
+        public IActionResult Login(string? returnUrl = null)
         {
-            if (User.Identity.IsAuthenticated)
+            if (User.Identity?.IsAuthenticated == true)
                 return RedirectToAction("Index", "Home");
                 
             ViewData["ReturnUrl"] = returnUrl;
@@ -79,14 +79,21 @@ namespace M_ID_Blog.Web.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Login(LoginViewModel model, string returnUrl = null)
+        public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
         {
             ViewData["ReturnUrl"] = returnUrl;
             
             if (ModelState.IsValid)
             {
+                var user = await _userManager.FindByEmailAsync(model.Email);
+                if (user is { IsActive: false })
+                {
+                    ModelState.AddModelError(string.Empty, "Bu hesap kapatılmış.");
+                    return View(model);
+                }
+
                 var result = await _signInManager.PasswordSignInAsync(
-                    model.Email, model.Password, model.RememberMe, lockoutOnFailure: false);
+                    model.Email, model.Password, model.RememberMe, lockoutOnFailure: true);
                     
                 if (result.Succeeded)
                 {
@@ -94,7 +101,9 @@ namespace M_ID_Blog.Web.Controllers
                 }
                 else
                 {
-                    ModelState.AddModelError(string.Empty, "Invalid login attempt.");
+                    ModelState.AddModelError(string.Empty, result.IsLockedOut
+                        ? "Çok fazla hatalı deneme yapıldı. Birkaç dakika sonra tekrar deneyin."
+                        : "E-posta veya parola hatalı.");
                     return View(model);
                 }
             }
@@ -121,7 +130,6 @@ namespace M_ID_Blog.Web.Controllers
 
             var model = new ProfileViewModel
             {
-                Id = user.Id,
                 Email = user.Email,
                 FullName = user.FullName,
                 Biography = user.Biography,
@@ -133,16 +141,50 @@ namespace M_ID_Blog.Web.Controllers
             return View(model);
         }
 
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Profile(ProfileViewModel model)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+                return NotFound();
+
+            var error = FileHelper.Validate(model.ProfileImage, UploadKind.Image);
+            if (error != null)
+                ModelState.AddModelError(nameof(model.ProfileImage), error);
+
+            if (!ModelState.IsValid)
+            {
+                model.Email = user.Email;
+                model.ProfileImagePath = user.ProfileImagePath;
+                return View(model);
+            }
+
+            user.FullName = model.FullName;
+            user.Biography = model.Biography;
+            if (model.ProfileImage is { Length: > 0 })
+            {
+                var oldPath = user.ProfileImagePath;
+                user.ProfileImagePath = await FileHelper.SaveFileAsync(model.ProfileImage, "users", UploadKind.Image, _environment);
+                FileHelper.DeleteFile(oldPath, _environment);
+            }
+
+            await _userManager.UpdateAsync(user);
+            TempData["Message"] = "Profiliniz güncellendi.";
+            return RedirectToAction(nameof(Profile));
+        }
+
         [HttpGet]
         public IActionResult AccessDenied()
         {
             return View();
         }
 
-        private IActionResult RedirectToLocal(string returnUrl)
+        private IActionResult RedirectToLocal(string? returnUrl)
         {
             if (Url.IsLocalUrl(returnUrl))
-                return Redirect(returnUrl);
+                return Redirect(returnUrl!);
             else
                 return RedirectToAction("Index", "Home");
         }

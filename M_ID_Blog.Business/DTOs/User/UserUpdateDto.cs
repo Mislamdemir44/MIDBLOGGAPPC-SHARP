@@ -8,10 +8,10 @@ namespace M_ID_Blog.Business.DTOs.User
         [Required]
         public string Id { get; set; } = null!;
         
-        [StringLength(100, ErrorMessage = "Full name cannot exceed 100 characters")]
+        [StringLength(100, ErrorMessage = "Ad soyad en fazla 100 karakter olabilir")]
         public string? FullName { get; set; }
         
-        [StringLength(500, ErrorMessage = "Biography cannot exceed 500 characters")]
+        [StringLength(500, ErrorMessage = "Hakkında en fazla 500 karakter olabilir")]
         public string? Biography { get; set; }
         
         public IFormFile? ProfileImage { get; set; }

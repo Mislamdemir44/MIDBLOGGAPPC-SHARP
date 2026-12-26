@@ -1,0 +1,29 @@
+@model PostCreateViewModel
+@{ ViewData["Title"] = "Yeni yazı"; }
+<h1>Yeni yazı</h1>
+<form asp-action="Create" method="post" enctype="multipart/form-data" class="stack panel">
+    <div asp-validation-summary="ModelOnly" class="error"></div>
+    
+    <label asp-for="Title">Başlık</label>
+    <input asp-for="Title" maxlength="200" />
+    <span asp-validation-for="Title" class="error"></span>
+    <label asp-for="CategoryId">Kategori</label>
+    <select asp-for="CategoryId">
+        <option value="0">Seçin</option>
+        @foreach (var category in Model.Categories)
+        {
+            <option value="@category.Id" selected="@(category.Id == Model.CategoryId)">@category.Name</option>
+        }
+    </select>
+    <span asp-validation-for="CategoryId" class="error"></span>
+    <label asp-for="Content">İçerik</label>
+    <textarea asp-for="Content" rows="12"></textarea>
+    <span asp-validation-for="Content" class="error"></span>
+    <label asp-for="Image">Görsel <small>jpg, png, gif, webp · en fazla 5 MB</small></label>
+    <input asp-for="Image" type="file" accept=".jpg,.jpeg,.png,.gif,.webp" />
+    <span asp-validation-for="Image" class="error"></span>
+    <label asp-for="Video">Video <small>mp4, webm · en fazla 25 MB</small></label>
+    <input asp-for="Video" type="file" accept=".mp4,.webm" />
+    <span asp-validation-for="Video" class="error"></span>
+    <button class="button" type="submit">Yazıyı yayımla</button>
+</form>

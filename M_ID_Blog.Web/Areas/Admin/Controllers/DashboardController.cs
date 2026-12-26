@@ -2,6 +2,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using M_ID_Blog.Business.Abstract;
 using M_ID_Blog.DataAccess.Concrete.UnitOfWork;
+using M_ID_Blog.Entities.Concrete;
+using M_ID_Blog.Web.Areas.Admin.Models;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace M_ID_Blog.Web.Areas.Admin.Controllers
 {
@@ -9,13 +13,13 @@ namespace M_ID_Blog.Web.Areas.Admin.Controllers
     [Authorize(Roles = "Admin,Manager")]
     public class DashboardController : Controller
     {
-        private readonly ICategoryService _categoryService;
+        private readonly UserManager<AppUser> _userManager;
         private readonly IPostService _postService;
         private readonly UnitOfWork _unitOfWork;
 
-        public DashboardController(ICategoryService categoryService, IPostService postService, UnitOfWork unitOfWork)
+        public DashboardController(UserManager<AppUser> userManager, IPostService postService, UnitOfWork unitOfWork)
         {
-            _categoryService = categoryService;
+            _userManager = userManager;
             _postService = postService;
             _unitOfWork = unitOfWork;
         }
@@ -27,7 +31,7 @@ namespace M_ID_Blog.Web.Areas.Admin.Controllers
                 CategoryCount = await _unitOfWork.Categories.CountAsync(c => c.IsActive),
                 PostCount = await _unitOfWork.Posts.CountAsync(p => p.IsActive),
                 CommentCount = await _unitOfWork.Comments.CountAsync(c => c.IsActive),
-                UserCount = _unitOfWork._context.Users.Count(),
+                UserCount = await _userManager.Users.CountAsync(),
                 LatestPosts = await _postService.GetAllAsync()
             };
             

@@ -84,12 +84,12 @@ namespace M_ID_Blog.Business.Concrete
             
             if (postAddDto.Image != null)
             {
-                post.ImagePath = await FileHelper.SaveFileAsync(postAddDto.Image, "posts", _webHostEnvironment);
+                post.ImagePath = await FileHelper.SaveFileAsync(postAddDto.Image, "posts", UploadKind.Image, _webHostEnvironment);
             }
             
             if (postAddDto.Video != null)
             {
-                post.VideoPath = await FileHelper.SaveFileAsync(postAddDto.Video, "posts", _webHostEnvironment);
+                post.VideoPath = await FileHelper.SaveFileAsync(postAddDto.Video, "posts", UploadKind.Video, _webHostEnvironment);
             }
             
             await _unitOfWork.Posts.AddAsync(post);
@@ -101,63 +101,62 @@ namespace M_ID_Blog.Business.Concrete
                     p => p.User, p => p.Category));
         }
 
-        public async Task<PostDto> UpdateAsync(PostUpdateDto postUpdateDto)
+        public async Task<PostDto?> UpdateAsync(PostUpdateDto postUpdateDto)
         {
-            var post = await _unitOfWork.Posts.GetAsync(p => p.Id == postUpdateDto.Id);
+            var post = await _unitOfWork.Posts.GetAsync(p => p.Id == postUpdateDto.Id && p.IsActive);
+            if (post == null)
+                return null;
+
+            var oldImagePath = post.ImagePath;
+            var oldVideoPath = post.VideoPath;
             
-            if (post != null)
+            _mapper.Map(postUpdateDto, post);
+            post.ModifiedDate = DateTime.UtcNow;
+            
+            // Handle image update
+            if (postUpdateDto.Image != null)
             {
-                var oldImagePath = post.ImagePath;
-                var oldVideoPath = post.VideoPath;
+                post.ImagePath = await FileHelper.SaveFileAsync(postUpdateDto.Image, "posts", UploadKind.Image, _webHostEnvironment);
                 
-                post = _mapper.Map(postUpdateDto, post);
-                post.ModifiedDate = DateTime.UtcNow;
-                
-                // Handle image update
-                if (postUpdateDto.Image != null)
+                // Delete old image if exists and a new one is uploaded
+                if (!string.IsNullOrEmpty(oldImagePath))
                 {
-                    post.ImagePath = await FileHelper.SaveFileAsync(postUpdateDto.Image, "posts", _webHostEnvironment);
-                    
-                    // Delete old image if exists and a new one is uploaded
-                    if (!string.IsNullOrEmpty(oldImagePath) && !postUpdateDto.KeepExistingImage)
-                    {
-                        FileHelper.DeleteFile(oldImagePath, _webHostEnvironment);
-                    }
+                    FileHelper.DeleteFile(oldImagePath, _webHostEnvironment);
                 }
-                else if (!postUpdateDto.KeepExistingImage)
-                {
-                    // Delete image if user unchecked keep existing
-                    if (!string.IsNullOrEmpty(oldImagePath))
-                    {
-                        FileHelper.DeleteFile(oldImagePath, _webHostEnvironment);
-                    }
-                    post.ImagePath = null;
-                }
-                
-                // Handle video update
-                if (postUpdateDto.Video != null)
-                {
-                    post.VideoPath = await FileHelper.SaveFileAsync(postUpdateDto.Video, "posts", _webHostEnvironment);
-                    
-                    // Delete old video if exists and a new one is uploaded
-                    if (!string.IsNullOrEmpty(oldVideoPath) && !postUpdateDto.KeepExistingVideo)
-                    {
-                        FileHelper.DeleteFile(oldVideoPath, _webHostEnvironment);
-                    }
-                }
-                else if (!postUpdateDto.KeepExistingVideo)
-                {
-                    // Delete video if user unchecked keep existing
-                    if (!string.IsNullOrEmpty(oldVideoPath))
-                    {
-                        FileHelper.DeleteFile(oldVideoPath, _webHostEnvironment);
-                    }
-                    post.VideoPath = null;
-                }
-                
-                await _unitOfWork.Posts.UpdateAsync(post);
-                await _unitOfWork.SaveAsync();
             }
+            else if (!postUpdateDto.KeepExistingImage)
+            {
+                // Delete image if user unchecked keep existing
+                if (!string.IsNullOrEmpty(oldImagePath))
+                {
+                    FileHelper.DeleteFile(oldImagePath, _webHostEnvironment);
+                }
+                post.ImagePath = null;
+            }
+            
+            // Handle video update
+            if (postUpdateDto.Video != null)
+            {
+                post.VideoPath = await FileHelper.SaveFileAsync(postUpdateDto.Video, "posts", UploadKind.Video, _webHostEnvironment);
+                
+                // Delete old video if exists and a new one is uploaded
+                if (!string.IsNullOrEmpty(oldVideoPath))
+                {
+                    FileHelper.DeleteFile(oldVideoPath, _webHostEnvironment);
+                }
+            }
+            else if (!postUpdateDto.KeepExistingVideo)
+            {
+                // Delete video if user unchecked keep existing
+                if (!string.IsNullOrEmpty(oldVideoPath))
+                {
+                    FileHelper.DeleteFile(oldVideoPath, _webHostEnvironment);
+                }
+                post.VideoPath = null;
+            }
+            
+            await _unitOfWork.Posts.UpdateAsync(post);
+            await _unitOfWork.SaveAsync();
             
             return _mapper.Map<PostDto>(
                 await _unitOfWork.Posts.GetAsync(

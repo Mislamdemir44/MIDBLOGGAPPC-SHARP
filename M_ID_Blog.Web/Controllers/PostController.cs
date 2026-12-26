@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using M_ID_Blog.Business.Abstract;
 using M_ID_Blog.Business.DTOs.Post;
+using M_ID_Blog.Business.Helpers;
 using M_ID_Blog.Entities.Concrete;
 using M_ID_Blog.Web.Models;
 
@@ -33,7 +34,7 @@ namespace M_ID_Blog.Web.Controllers
             // Increment view count
             await _postService.IncrementViewCountAsync(id);
             
-            var currentUserId = _userManager.GetUserId(User);
+            var currentUserId = _userManager.GetUserId(User)!;
             var viewModel = new PostDetailViewModel
             {
                 Post = post,
@@ -61,6 +62,7 @@ namespace M_ID_Blog.Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(PostCreateViewModel model)
         {
+            ValidateUploads(model.Image, model.Video);
             if (ModelState.IsValid)
             {
                 var postAddDto = new PostAddDto
@@ -70,7 +72,7 @@ namespace M_ID_Blog.Web.Controllers
                     CategoryId = model.CategoryId,
                     Image = model.Image,
                     Video = model.Video,
-                    UserId = _userManager.GetUserId(User)
+                    UserId = _userManager.GetUserId(User)!
                 };
                 
                 var post = await _postService.AddAsync(postAddDto);
@@ -90,6 +92,8 @@ namespace M_ID_Blog.Web.Controllers
                 return NotFound();
                 
             var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null)
+                return Challenge();
             if (post.User.Id != currentUser.Id && !await _userManager.IsInRoleAsync(currentUser, "Admin"))
                 return Forbid();
                 
@@ -113,6 +117,7 @@ namespace M_ID_Blog.Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(PostEditViewModel model)
         {
+            ValidateUploads(model.Image, model.Video);
             if (ModelState.IsValid)
             {
                 var post = await _postService.GetByIdAsync(model.Id);
@@ -120,7 +125,9 @@ namespace M_ID_Blog.Web.Controllers
                     return NotFound();
                     
                 var currentUser = await _userManager.GetUserAsync(User);
-                if (post.User.Id != currentUser.Id && !await _userManager.IsInRoleAsync(currentUser, "Admin"))
+                if (currentUser == null)
+                return Challenge();
+            if (post.User.Id != currentUser.Id && !await _userManager.IsInRoleAsync(currentUser, "Admin"))
                     return Forbid();
                     
                 var postUpdateDto = new PostUpdateDto
@@ -133,7 +140,7 @@ namespace M_ID_Blog.Web.Controllers
                     Video = model.Video,
                     KeepExistingImage = model.KeepExistingImage,
                     KeepExistingVideo = model.KeepExistingVideo,
-                    UserId = _userManager.GetUserId(User),
+                    UserId = _userManager.GetUserId(User)!,
                     IsActive = true
                 };
                 
@@ -155,6 +162,8 @@ namespace M_ID_Blog.Web.Controllers
                 return NotFound();
                 
             var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null)
+                return Challenge();
             if (post.User.Id != currentUser.Id && !await _userManager.IsInRoleAsync(currentUser, "Admin"))
                 return Forbid();
                 
@@ -166,10 +175,18 @@ namespace M_ID_Blog.Web.Controllers
         [Authorize]
         public async Task<IActionResult> MyPosts()
         {
-            var userId = _userManager.GetUserId(User);
+            var userId = _userManager.GetUserId(User)!;
             var posts = await _postService.GetAllByUserIdAsync(userId);
             
             return View(posts);
+        }
+
+        private void ValidateUploads(IFormFile? image, IFormFile? video)
+        {
+            if (FileHelper.Validate(image, UploadKind.Image) is { } imageError)
+                ModelState.AddModelError("Image", imageError);
+            if (FileHelper.Validate(video, UploadKind.Video) is { } videoError)
+                ModelState.AddModelError("Video", videoError);
         }
     }
 }

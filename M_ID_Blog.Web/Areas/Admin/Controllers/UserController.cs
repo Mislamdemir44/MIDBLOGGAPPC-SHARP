@@ -21,7 +21,7 @@ namespace M_ID_Blog.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Index()
         {
-            var users = _userManager.Users.ToList();
+            var users = _userManager.Users.OrderBy(u => u.CreatedDate).ToList();
             var userViewModels = new List<UserViewModel>();
             
             foreach (var user in users)
@@ -31,10 +31,8 @@ namespace M_ID_Blog.Web.Areas.Admin.Controllers
                 userViewModels.Add(new UserViewModel
                 {
                     Id = user.Id,
-                    UserName = user.UserName,
                     Email = user.Email,
                     FullName = user.FullName,
-                    ProfileImagePath = user.ProfileImagePath,
                     CreatedDate = user.CreatedDate,
                     IsActive = user.IsActive,
                     Roles = roles.ToList()
@@ -52,7 +50,6 @@ namespace M_ID_Blog.Web.Areas.Admin.Controllers
                 return NotFound();
                 
             var userRoles = await _userManager.GetRolesAsync(user);
-            var allRoles = _roleManager.Roles.ToList();
             
             var model = new UserEditViewModel
             {
@@ -60,8 +57,8 @@ namespace M_ID_Blog.Web.Areas.Admin.Controllers
                 Email = user.Email,
                 FullName = user.FullName,
                 IsActive = user.IsActive,
-                UserRoles = userRoles.ToList(),
-                AllRoles = allRoles.Select(r => r.Name).ToList()
+                SelectedRoles = userRoles.ToList(),
+                AllRoles = GetAllRoles()
             };
             
             return View(model);
@@ -77,36 +74,38 @@ namespace M_ID_Blog.Web.Areas.Admin.Controllers
                 if (user == null)
                     return NotFound();
                     
+                // An admin must not lock themselves out by accident.
+                var isSelf = user.Id == _userManager.GetUserId(User);
+                if (isSelf && (!model.IsActive || !model.SelectedRoles.Contains("Admin")))
+                {
+                    ModelState.AddModelError(string.Empty, "Kendi yönetici yetkinizi veya hesabınızı kapatamazsınız.");
+                    model.AllRoles = GetAllRoles();
+                    return View(model);
+                }
+
                 user.FullName = model.FullName;
                 user.IsActive = model.IsActive;
-                
                 await _userManager.UpdateAsync(user);
-                
-                // Update roles
-                var userRoles = await _userManager.GetRolesAsync(user);
-                
-                // Remove roles that are not selected
-                foreach (var role in userRoles)
-                {
-                    if (!model.SelectedRoles.Contains(role))
-                    {
-                        await _userManager.RemoveFromRoleAsync(user, role);
-                    }
-                }
-                
-                // Add newly selected roles
-                foreach (var role in model.SelectedRoles)
-                {
-                    if (!userRoles.Contains(role))
-                    {
-                        await _userManager.AddToRoleAsync(user, role);
-                    }
-                }
-                
+
+                var validRoles = GetAllRoles();
+                var selected = model.SelectedRoles.Where(validRoles.Contains).ToList();
+                var current = await _userManager.GetRolesAsync(user);
+                await _userManager.RemoveFromRolesAsync(user, current.Except(selected));
+                await _userManager.AddToRolesAsync(user, selected.Except(current));
+
+                // Makes role and status changes take effect on open sessions.
+                if (!isSelf)
+                    await _userManager.UpdateSecurityStampAsync(user);
+
+                TempData["Message"] = "Kullanıcı güncellendi.";
                 return RedirectToAction(nameof(Index));
             }
-            
+
+            model.AllRoles = GetAllRoles();
             return View(model);
         }
+
+        private List<string> GetAllRoles() =>
+            _roleManager.Roles.Select(r => r.Name!).OrderBy(n => n).ToList();
     }
 }

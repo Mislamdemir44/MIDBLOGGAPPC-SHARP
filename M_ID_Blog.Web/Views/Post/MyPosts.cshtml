@@ -1,0 +1,31 @@
+@model IList<PostListDto>
+@{ ViewData["Title"] = "Yazılarım"; }
+<h1>Yazılarım</h1>
+@if (Model.Count == 0)
+{
+    <div class="empty">
+        <p>Henüz yazınız yok.</p>
+        <a class="button" asp-action="Create">Yazı yaz</a>
+    </div>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Başlık</th><th>Kategori</th><th>Tarih</th><th class="num">Okunma</th><th class="num">Yorum</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var post in Model)
+            {
+                <tr>
+                    <td><a asp-action="Details" asp-route-id="@post.Id">@post.Title</a></td>
+                    <td>@post.Category.Name</td>
+                    <td>@post.CreatedDate.ToLocalTime().ToString("d MMM yyyy")</td>
+                    <td class="num">@post.ViewCount</td>
+                    <td class="num">@post.CommentCount</td>
+                    <td><a asp-action="Edit" asp-route-id="@post.Id">Düzenle</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

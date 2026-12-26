@@ -1,0 +1,23 @@
+@model UserEditViewModel
+@{ ViewData["Title"] = "Kullanıcıyı düzenle"; }
+<div class="narrow">
+<h1>Kullanıcıyı düzenle</h1>
+<form asp-action="Edit" method="post" class="stack panel">
+    <div asp-validation-summary="ModelOnly" class="error"></div>
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="Email" />
+    <p class="meta">@Model.Email</p>
+    <label asp-for="FullName"></label>
+    <input asp-for="FullName" />
+    <span asp-validation-for="FullName" class="error"></span>
+    <label class="check"><input asp-for="IsActive" type="checkbox" /> Hesap etkin</label>
+    <fieldset>
+        <legend>Roller</legend>
+        @foreach (var role in Model.AllRoles)
+        {
+            <label class="check"><input type="checkbox" name="SelectedRoles" value="@role" checked="@Model.SelectedRoles.Contains(role)" /> @RoleNames.Display(role)</label>
+        }
+    </fieldset>
+    <button class="button" type="submit">Kullanıcıyı kaydet</button>
+</form>
+</div>

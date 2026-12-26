@@ -14,7 +14,8 @@ namespace M_ID_Blog.DataAccess.Concrete.EntityFramework
         public async Task<IList<Post>> GetAllByUserIdAsync(string userId)
         {
             return await GetAllAsync(p => p.UserId == userId && p.IsActive, 
-                null, p => p.Category, p => p.User);
+                query => query.OrderByDescending(p => p.CreatedDate),
+                p => p.Category, p => p.User);
         }
 
         public async Task<IList<Post>> GetAllByCategoryIdAsync(int categoryId)

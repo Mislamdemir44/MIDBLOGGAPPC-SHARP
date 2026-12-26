@@ -25,7 +25,7 @@ namespace M_ID_Blog.Web.Controllers
         {
             if (ModelState.IsValid)
             {
-                model.UserId = _userManager.GetUserId(User);
+                model.UserId = _userManager.GetUserId(User)!;
                 await _commentService.AddAsync(model);
                 
                 return RedirectToAction("Details", "Post", new { id = model.PostId });
@@ -41,7 +41,7 @@ namespace M_ID_Blog.Web.Controllers
         {
             if (ModelState.IsValid)
             {
-                model.UserId = _userManager.GetUserId(User);
+                model.UserId = _userManager.GetUserId(User)!;
                 await _commentService.AddReplyAsync(model);
                 
                 return RedirectToAction("Details", "Post", new { id = model.PostId });
@@ -62,10 +62,12 @@ namespace M_ID_Blog.Web.Controllers
                     return NotFound();
                     
                 var currentUser = await _userManager.GetUserAsync(User);
+                if (currentUser == null)
+                    return Challenge();
                 if (comment.User.Id != currentUser.Id && !await _userManager.IsInRoleAsync(currentUser, "Admin"))
                     return Forbid();
                     
-                model.UserId = _userManager.GetUserId(User);
+                model.UserId = _userManager.GetUserId(User)!;
                 await _commentService.UpdateAsync(model);
                 
                 return RedirectToAction("Details", "Post", new { id = comment.PostId });
@@ -84,7 +86,9 @@ namespace M_ID_Blog.Web.Controllers
                 return NotFound();
                 
             var currentUser = await _userManager.GetUserAsync(User);
-            if (comment.User.Id != currentUser.Id && !await _userManager.IsInRoleAsync(currentUser, "Admin"))
+            if (currentUser == null)
+                    return Challenge();
+                if (comment.User.Id != currentUser.Id && !await _userManager.IsInRoleAsync(currentUser, "Admin"))
                 return Forbid();
                 
             await _commentService.DeleteAsync(id);
@@ -94,20 +98,22 @@ namespace M_ID_Blog.Web.Controllers
 
         [HttpPost]
         [Authorize]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Like(int id, int postId)
         {
-            var userId = _userManager.GetUserId(User);
-            var result = await _commentService.LikeCommentAsync(id, userId);
+            var userId = _userManager.GetUserId(User)!;
+            await _commentService.LikeCommentAsync(id, userId);
             
             return RedirectToAction("Details", "Post", new { id = postId });
         }
 
         [HttpPost]
         [Authorize]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Unlike(int id, int postId)
         {
-            var userId = _userManager.GetUserId(User);
-            var result = await _commentService.UnlikeCommentAsync(id, userId);
+            var userId = _userManager.GetUserId(User)!;
+            await _commentService.UnlikeCommentAsync(id, userId);
             
             return RedirectToAction("Details", "Post", new { id = postId });
         }

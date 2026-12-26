@@ -55,6 +55,11 @@ namespace M_ID_Blog.DataAccess.Concrete.EntityFramework
                 .OnDelete(DeleteBehavior.Restrict)
                 .IsRequired(false);
                 
+            // A user can like a comment only once
+            modelBuilder.Entity<CommentLike>()
+                .HasIndex(cl => new { cl.CommentId, cl.UserId })
+                .IsUnique();
+
             // Comment - CommentLike relationship
             modelBuilder.Entity<CommentLike>()
                 .HasOne(cl => cl.Comment)

@@ -8,11 +8,11 @@ namespace M_ID_Blog.Business.DTOs.Post
         [Required]
         public int Id { get; set; }
         
-        [Required(ErrorMessage = "Title is required")]
-        [StringLength(200, ErrorMessage = "Title cannot exceed 200 characters")]
+        [Required(ErrorMessage = "Başlık gerekli")]
+        [StringLength(200, ErrorMessage = "Başlık en fazla 200 karakter olabilir")]
         public string Title { get; set; } = null!;
         
-        [Required(ErrorMessage = "Content is required")]
+        [Required(ErrorMessage = "İçerik gerekli")]
         public string Content { get; set; } = null!;
         
         public IFormFile? Image { get; set; }
@@ -23,7 +23,7 @@ namespace M_ID_Blog.Business.DTOs.Post
         
         public bool KeepExistingVideo { get; set; } = true;
         
-        [Required(ErrorMessage = "Category is required")]
+        [Range(1, int.MaxValue, ErrorMessage = "Kategori seçin")]
         public int CategoryId { get; set; }
         
         public string UserId { get; set; } = null!;

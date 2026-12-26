@@ -1,0 +1,26 @@
+@model IList<CategoryDto>
+@{ ViewData["Title"] = "Kategoriler"; }
+<h1>Kategoriler</h1>
+<partial name="_AdminNav" />
+<p><a class="button" asp-action="Create">Kategori ekle</a></p>
+<div class="table-wrap">
+    <table>
+        <thead><tr><th>Ad</th><th>Açıklama</th><th class="num">Yazı</th><th></th><th></th></tr></thead>
+        <tbody>
+        @foreach (var category in Model)
+        {
+            <tr>
+                <td>@category.Name</td>
+                <td>@category.Description</td>
+                <td class="num">@category.PostCount</td>
+                <td><a asp-action="Edit" asp-route-id="@category.Id">Düzenle</a></td>
+                <td>
+                    <form asp-action="Delete" asp-route-id="@category.Id" method="post" onsubmit="return confirm('Bu kategori kaldırılsın mı?')">
+                        <button class="link danger-text" type="submit">Kaldır</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

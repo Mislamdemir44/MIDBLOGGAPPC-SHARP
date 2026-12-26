@@ -1,0 +1,14 @@
+@model CategoryAddDto
+@{ ViewData["Title"] = "Kategori ekle"; }
+<div class="narrow">
+<h1>Kategori ekle</h1>
+<form asp-action="Create" method="post" class="stack panel">
+    <label asp-for="Name">Ad</label>
+    <input asp-for="Name" maxlength="100" />
+    <span asp-validation-for="Name" class="error"></span>
+    <label asp-for="Description">Açıklama</label>
+    <textarea asp-for="Description" rows="3"></textarea>
+    <span asp-validation-for="Description" class="error"></span>
+    <button class="button" type="submit">Kategoriyi ekle</button>
+</form>
+</div>

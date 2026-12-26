@@ -35,7 +35,7 @@ namespace M_ID_Blog.Web.Controllers
             return View(viewModel);
         }
 
-        public async Task<IActionResult> Search(string query)
+        public async Task<IActionResult> Search(string? query)
         {
             if (string.IsNullOrWhiteSpace(query))
                 return RedirectToAction(nameof(Index));
@@ -55,5 +55,11 @@ namespace M_ID_Blog.Web.Controllers
             
             return View("Index", viewModel);
         }
+
+        [Route("/Home/Error")]
+        public IActionResult Error() => View();
+
+        [Route("/Home/Status/{code:int}")]
+        public IActionResult Status(int code) => View(code);
     }
 }

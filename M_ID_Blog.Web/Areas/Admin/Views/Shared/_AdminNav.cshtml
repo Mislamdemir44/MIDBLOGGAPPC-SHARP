@@ -1,0 +1,8 @@
+<nav class="chips" aria-label="Yönetim menüsü">
+    <a asp-controller="Dashboard" asp-action="Index">Özet</a>
+    <a asp-controller="Category" asp-action="Index">Kategoriler</a>
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-controller="User" asp-action="Index">Kullanıcılar</a>
+    }
+</nav>

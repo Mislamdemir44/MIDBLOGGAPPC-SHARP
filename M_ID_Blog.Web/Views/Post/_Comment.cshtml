@@ -1,0 +1,58 @@
+@model CommentListDto
+@{
+    var userId = ViewData["UserId"] as string;
+    var liked = userId != null && Model.LikedUserIds.Contains(userId);
+    var canEdit = userId != null && (Model.User.Id == userId || User.IsInRole("Admin"));
+}
+<div class="comment" id="yorum-@Model.Id">
+    <p class="meta"><strong>@(Model.User.FullName ?? "Anonim")</strong> · @Model.CreatedDate.ToLocalTime().ToString("d MMMM yyyy HH:mm")</p>
+    <p class="prose">@Model.Content</p>
+    <div class="comment-actions">
+        @if (userId != null)
+        {
+            <form asp-controller="Comment" asp-action="@(liked ? "Unlike" : "Like")" method="post">
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="postId" value="@Model.PostId" />
+                <button class="link" type="submit">@(liked ? "Beğeniyi geri al" : "Beğen") (@Model.LikesCount)</button>
+            </form>
+            <details>
+                <summary>Yanıtla</summary>
+                <form asp-controller="Comment" asp-action="Reply" method="post" class="stack">
+                    <input type="hidden" name="PostId" value="@Model.PostId" />
+                    <input type="hidden" name="ParentCommentId" value="@Model.Id" />
+                    <textarea name="Content" rows="2" required maxlength="2000" aria-label="Yanıtınız"></textarea>
+                    <button class="button" type="submit">Yanıtı gönder</button>
+                </form>
+            </details>
+        }
+        else
+        {
+            <span class="meta">@Model.LikesCount beğeni</span>
+        }
+        @if (canEdit)
+        {
+            <details>
+                <summary>Düzenle</summary>
+                <form asp-controller="Comment" asp-action="Edit" method="post" class="stack">
+                    <input type="hidden" name="Id" value="@Model.Id" />
+                    <textarea name="Content" rows="2" required maxlength="2000" aria-label="Yorum metni">@Model.Content</textarea>
+                    <button class="button" type="submit">Değişikliği kaydet</button>
+                </form>
+            </details>
+            <form asp-controller="Comment" asp-action="Delete" method="post" onsubmit="return confirm('Bu yorum kaldırılsın mı?')">
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="postId" value="@Model.PostId" />
+                <button class="link danger-text" type="submit">Kaldır</button>
+            </form>
+        }
+    </div>
+    @if (Model.Replies.Count > 0)
+    {
+        <div class="replies">
+            @foreach (var reply in Model.Replies)
+            {
+                <partial name="_Comment" model="reply" />
+            }
+        </div>
+    }
+</div>

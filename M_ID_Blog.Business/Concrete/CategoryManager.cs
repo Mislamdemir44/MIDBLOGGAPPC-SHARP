@@ -51,16 +51,16 @@ namespace M_ID_Blog.Business.Concrete
             return _mapper.Map<CategoryDto>(category);
         }
 
-        public async Task<CategoryDto> UpdateAsync(CategoryUpdateDto categoryUpdateDto)
+        public async Task<CategoryDto?> UpdateAsync(CategoryUpdateDto categoryUpdateDto)
         {
             var category = await _unitOfWork.Categories.GetAsync(c => c.Id == categoryUpdateDto.Id);
-            if (category != null)
-            {
-                category = _mapper.Map(categoryUpdateDto, category);
-                await _unitOfWork.Categories.UpdateAsync(category);
-                await _unitOfWork.SaveAsync();
-            }
-            
+            if (category == null)
+                return null;
+
+            _mapper.Map(categoryUpdateDto, category);
+            await _unitOfWork.Categories.UpdateAsync(category);
+            await _unitOfWork.SaveAsync();
+
             return _mapper.Map<CategoryDto>(category);
         }
 

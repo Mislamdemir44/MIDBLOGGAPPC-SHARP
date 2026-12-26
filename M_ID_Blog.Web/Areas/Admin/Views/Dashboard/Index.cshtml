@@ -1,0 +1,27 @@
+@model DashboardViewModel
+@{ ViewData["Title"] = "Yönetim"; }
+<h1>Yönetim</h1>
+<partial name="_AdminNav" />
+<dl class="stats">
+    <div><dt>Yazı</dt><dd>@Model.PostCount</dd></div>
+    <div><dt>Yorum</dt><dd>@Model.CommentCount</dd></div>
+    <div><dt>Kategori</dt><dd>@Model.CategoryCount</dd></div>
+    <div><dt>Kullanıcı</dt><dd>@Model.UserCount</dd></div>
+</dl>
+<h2>Son yazılar</h2>
+<div class="table-wrap">
+    <table>
+        <thead><tr><th>Başlık</th><th>Yazar</th><th>Tarih</th><th class="num">Okunma</th></tr></thead>
+        <tbody>
+        @foreach (var post in Model.LatestPosts)
+        {
+            <tr>
+                <td><a asp-area="" asp-controller="Post" asp-action="Details" asp-route-id="@post.Id">@post.Title</a></td>
+                <td>@post.User.FullName</td>
+                <td>@post.CreatedDate.ToLocalTime().ToString("d MMM yyyy")</td>
+                <td class="num">@post.ViewCount</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,17 @@
+@model LoginViewModel
+@{ ViewData["Title"] = "Giriş yap"; }
+<div class="narrow">
+<h1>Giriş yap</h1>
+<form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" class="stack panel">
+    <div asp-validation-summary="ModelOnly" class="error"></div>
+    <label asp-for="Email"></label>
+    <input asp-for="Email" type="email" autocomplete="username" />
+    <span asp-validation-for="Email" class="error"></span>
+    <label asp-for="Password"></label>
+    <input asp-for="Password" type="password" autocomplete="current-password" />
+    <span asp-validation-for="Password" class="error"></span>
+    <label class="check"><input asp-for="RememberMe" type="checkbox" /> Beni hatırla</label>
+    <button class="button" type="submit">Giriş yap</button>
+    <p>Hesabınız yok mu? <a asp-action="Register">Kayıt olun</a></p>
+</form>
+</div>

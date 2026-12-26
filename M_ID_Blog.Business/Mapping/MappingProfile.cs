@@ -30,18 +30,23 @@ namespace M_ID_Blog.Business.Mapping
                 .ForMember(dest => dest.ImagePath, opt => opt.Ignore())
                 .ForMember(dest => dest.VideoPath, opt => opt.Ignore());
             CreateMap<PostUpdateDto, Post>()
+                .ForMember(dest => dest.UserId, opt => opt.Ignore())
                 .ForMember(dest => dest.ImagePath, opt => opt.Ignore())
                 .ForMember(dest => dest.VideoPath, opt => opt.Ignore());
                 
             // Comment mappings
             CreateMap<Comment, CommentDto>()
                 .ReverseMap();
-            CreateMap<Comment, CommentListDto>();
+            CreateMap<Comment, CommentListDto>()
+                .ForMember(dest => dest.LikesCount, opt => opt.MapFrom(src => src.Likes.Count))
+                .ForMember(dest => dest.LikedUserIds, opt => opt.MapFrom(src => src.Likes.Select(l => l.UserId)))
+                .ForMember(dest => dest.Replies, opt => opt.MapFrom(src => src.Replies.Where(r => r.IsActive).OrderBy(r => r.CreatedDate)));
             CreateMap<CommentAddDto, Comment>();
             CreateMap<CommentReplyDto, Comment>();
             CreateMap<CommentUpdateDto, Comment>()
                 .ForMember(dest => dest.PostId, opt => opt.Ignore())
-                .ForMember(dest => dest.ParentCommentId, opt => opt.Ignore());
+                .ForMember(dest => dest.ParentCommentId, opt => opt.Ignore())
+                .ForMember(dest => dest.UserId, opt => opt.Ignore());
         }
     }
 }

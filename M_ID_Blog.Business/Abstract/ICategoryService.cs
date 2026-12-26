@@ -8,7 +8,7 @@ namespace M_ID_Blog.Business.Abstract
         Task<IList<CategoryDto>> GetAllAsync();
         Task<CategoryDto?> GetByIdAsync(int categoryId);
         Task<CategoryDto> AddAsync(CategoryAddDto categoryAddDto);
-        Task<CategoryDto> UpdateAsync(CategoryUpdateDto categoryUpdateDto);
+        Task<CategoryDto?> UpdateAsync(CategoryUpdateDto categoryUpdateDto);
         Task DeleteAsync(int categoryId);
     }
 }

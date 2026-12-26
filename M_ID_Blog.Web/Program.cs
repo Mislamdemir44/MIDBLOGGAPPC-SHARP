@@ -5,6 +5,8 @@ using M_ID_Blog.Core.DataAccess.UnitOfWork;
 using M_ID_Blog.DataAccess.Concrete.EntityFramework;
 using M_ID_Blog.DataAccess.Concrete.UnitOfWork;
 using M_ID_Blog.Entities.Concrete;
+using M_ID_Blog.Web;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,7 +17,13 @@ builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, relo
 builder.Configuration.AddEnvironmentVariables();
 
 // Add services to the container
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    // UserId on the DTOs is filled in by the controllers, not by the form.
+    options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+});
+builder.Services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = 32 * 1024 * 1024);
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 32 * 1024 * 1024);
 
 // Add DbContext
 builder.Services.AddDbContext<MidBlogContext>(options =>
@@ -25,7 +33,7 @@ builder.Services.AddDbContext<MidBlogContext>(options =>
 builder.Services.AddIdentity<AppUser, IdentityRole>(options => 
 {
     options.Password.RequireDigit = true;
-    options.Password.RequiredLength = 6;
+    options.Password.RequiredLength = 8;
     options.Password.RequireNonAlphanumeric = false;
     options.Password.RequireUppercase = false;
     options.Password.RequireLowercase = false;
@@ -34,7 +42,11 @@ builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
     options.SignIn.RequireConfirmedEmail = false;
 })
 .AddEntityFrameworkStores<MidBlogContext>()
+.AddErrorDescriber<TurkishIdentityErrorDescriber>()
 .AddDefaultTokenProviders();
+
+// Role changes and closed accounts take effect within a few minutes
+builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(5));
 
 // Configure cookie settings
 builder.Services.ConfigureApplicationCookie(options => 
@@ -51,7 +63,7 @@ builder.Services.AddAutoMapper(typeof(MappingProfile));
 
 // Add Unit of Work
 builder.Services.AddScoped<UnitOfWork>();
-builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+builder.Services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<UnitOfWork>());
 
 // Add Services
 builder.Services.AddScoped<ICategoryService, CategoryManager>();
@@ -67,6 +79,8 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+app.UseStatusCodePagesWithReExecute("/Home/Status/{0}");
+app.UseRequestLocalization("tr-TR");
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 
@@ -83,44 +97,8 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
-// Seed Roles
-using (var scope = app.Services.CreateScope())
-{
-    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-    var roles = new[] { "Admin", "Manager", "User" };
-    
-    foreach (var role in roles)
-    {
-        if (!await roleManager.RoleExistsAsync(role))
-        {
-            await roleManager.CreateAsync(new IdentityRole(role));
-        }
-    }
-}
-
-// Seed Admin User (skipped unless SeedAdmin:Email and SeedAdmin:Password are configured)
-var adminEmail = app.Configuration["SeedAdmin:Email"];
-var adminPassword = app.Configuration["SeedAdmin:Password"];
-if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword))
-using (var scope = app.Services.CreateScope())
-{
-    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
-    if (await userManager.FindByEmailAsync(adminEmail) == null)
-    {
-        var user = new AppUser
-        {
-            UserName = adminEmail,
-            Email = adminEmail,
-            FullName = "Admin User",
-            EmailConfirmed = true
-        };
-        
-        var result = await userManager.CreateAsync(user, adminPassword);
-        if (result.Succeeded)
-        {
-            await userManager.AddToRoleAsync(user, "Admin");
-        }
-    }
-}
+await DatabaseInitializer.InitializeAsync(app);
 
 app.Run();
+
+public partial class Program { }
