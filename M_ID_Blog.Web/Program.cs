@@ -10,6 +10,10 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Local secrets (git-ignored); see appsettings.Local.example.json
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+builder.Configuration.AddEnvironmentVariables();
+
 // Add services to the container
 builder.Services.AddControllersWithViews();
 
@@ -94,25 +98,28 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-// Seed Admin User
+// Seed Admin User (skipped unless SeedAdmin:Email and SeedAdmin:Password are configured)
+var adminEmail = app.Configuration["SeedAdmin:Email"];
+var adminPassword = app.Configuration["SeedAdmin:Password"];
+if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword))
 using (var scope = app.Services.CreateScope())
 {
     var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
-    string email = "admin@mid.com";
-    string password = "Admin123!";
-    
-    if (await userManager.FindByEmailAsync(email) == null)
+    if (await userManager.FindByEmailAsync(adminEmail) == null)
     {
         var user = new AppUser
         {
-            UserName = email,
-            Email = email,
+            UserName = adminEmail,
+            Email = adminEmail,
             FullName = "Admin User",
             EmailConfirmed = true
         };
         
-        await userManager.CreateAsync(user, password);
-        await userManager.AddToRoleAsync(user, "Admin");
+        var result = await userManager.CreateAsync(user, adminPassword);
+        if (result.Succeeded)
+        {
+            await userManager.AddToRoleAsync(user, "Admin");
+        }
     }
 }
 
